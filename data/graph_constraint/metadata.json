@@ -1,0 +1,21 @@
+{
+  "resource_name": "VERA concept-disease crosswalk",
+  "resource_version": "1.0",
+  "schema_version": "1.0",
+  "graph_type": "bipartite concept-to-disease prediction constraint",
+  "concept_nodes": 69,
+  "disease_slots": 14,
+  "allowed_edges": 47,
+  "unmapped_concepts": 22,
+  "edge_weight_constraint": "nonnegative",
+  "edge_selection_split": "training only",
+  "training_rows_used_for_crosswalk_audit": 155127,
+  "validation_or_test_labels_used_for_edge_selection": false,
+  "no_finding_policy": "derived from joint absence; no graph edges",
+  "source_ontologies": {
+    "concepts": "Chest ImaGenome v1.0.0",
+    "disease_slots": "CheXpert-compatible 14-slot order"
+  },
+  "patient_level_data_included": false,
+  "license": null
+}

@@ -1,0 +1,864 @@
+{
+  "resource_name": "VERA concept-disease crosswalk",
+  "schema_version": "1.0",
+  "graph_type": "bipartite concept-to-disease prediction constraint",
+  "edge_selection_split": "training only",
+  "validation_or_test_labels_used_for_edge_selection": false,
+  "edge_weight_constraint": "nonnegative",
+  "no_finding_policy": "derived from joint absence; no graph edges",
+  "concept_nodes": [
+    {
+      "concept_id": "C00",
+      "concept_index": 0,
+      "concept_name": "lung opacity",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C01",
+      "concept_index": 1,
+      "concept_name": "pleural effusion",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C02",
+      "concept_index": 2,
+      "concept_name": "pulmonary edema/hazy opacity",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C03",
+      "concept_index": 3,
+      "concept_name": "pneumothorax",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C04",
+      "concept_index": 4,
+      "concept_name": "atelectasis",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C05",
+      "concept_index": 5,
+      "concept_name": "consolidation",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C06",
+      "concept_index": 6,
+      "concept_name": "mediastinal displacement",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C07",
+      "concept_index": 7,
+      "concept_name": "vascular congestion",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C08",
+      "concept_index": 8,
+      "concept_name": "mediastinal widening",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C09",
+      "concept_index": 9,
+      "concept_name": "superior mediastinal mass/enlargement",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C10",
+      "concept_index": 10,
+      "concept_name": "enlarged cardiac silhouette",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C11",
+      "concept_index": 11,
+      "concept_name": "enlarged hilum",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C12",
+      "concept_index": 12,
+      "concept_name": "pleural/parenchymal scarring",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C13",
+      "concept_index": 13,
+      "concept_name": "lung lesion",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C14",
+      "concept_index": 14,
+      "concept_name": "linear/patchy atelectasis",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C15",
+      "concept_index": 15,
+      "concept_name": "airspace opacity",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C16",
+      "concept_index": 16,
+      "concept_name": "tortuous aorta",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C17",
+      "concept_index": 17,
+      "concept_name": "bone lesion",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C18",
+      "concept_index": 18,
+      "concept_name": "lobar/segmental collapse",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C19",
+      "concept_index": 19,
+      "concept_name": "vascular calcification",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C20",
+      "concept_index": 20,
+      "concept_name": "hyperaeration",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C21",
+      "concept_index": 21,
+      "concept_name": "sub-diaphragmatic air",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C22",
+      "concept_index": 22,
+      "concept_name": "mass/nodule (not otherwise specified)",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C23",
+      "concept_index": 23,
+      "concept_name": "vascular redistribution",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C24",
+      "concept_index": 24,
+      "concept_name": "infiltration",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C25",
+      "concept_index": 25,
+      "concept_name": "costophrenic angle blunting",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C26",
+      "concept_index": 26,
+      "concept_name": "rib fracture",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C27",
+      "concept_index": 27,
+      "concept_name": "multiple masses/nodules",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C28",
+      "concept_index": 28,
+      "concept_name": "hernia",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C29",
+      "concept_index": 29,
+      "concept_name": "calcified nodule",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C30",
+      "concept_index": 30,
+      "concept_name": "elevated hemidiaphragm",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C31",
+      "concept_index": 31,
+      "concept_name": "spinal degenerative changes",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C32",
+      "concept_index": 32,
+      "concept_name": "pneumomediastinum",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C33",
+      "concept_index": 33,
+      "concept_name": "subcutaneous air",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C34",
+      "concept_index": 34,
+      "concept_name": "shoulder osteoarthritis",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C35",
+      "concept_index": 35,
+      "concept_name": "increased reticular markings/ild pattern",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C36",
+      "concept_index": 36,
+      "concept_name": "hydropneumothorax",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C37",
+      "concept_index": 37,
+      "concept_name": "spinal fracture",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C38",
+      "concept_index": 38,
+      "concept_name": "scoliosis",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C39",
+      "concept_index": 39,
+      "concept_name": "bronchiectasis",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C40",
+      "concept_index": 40,
+      "concept_name": "cyst/bullae",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C41",
+      "concept_index": 41,
+      "concept_name": "clavicle fracture",
+      "category": "anatomicalfinding",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C42",
+      "concept_index": 42,
+      "concept_name": "diaphragmatic eventration (benign)",
+      "category": "anatomicalfinding",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C43",
+      "concept_index": 43,
+      "concept_name": "pneumonia",
+      "category": "disease",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C44",
+      "concept_index": 44,
+      "concept_name": "fluid overload/heart failure",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C45",
+      "concept_index": 45,
+      "concept_name": "aspiration",
+      "category": "disease",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C46",
+      "concept_index": 46,
+      "concept_name": "copd/emphysema",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C47",
+      "concept_index": 47,
+      "concept_name": "granulomatous disease",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C48",
+      "concept_index": 48,
+      "concept_name": "interstitial lung disease",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C49",
+      "concept_index": 49,
+      "concept_name": "lung cancer",
+      "category": "disease",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C50",
+      "concept_index": 50,
+      "concept_name": "alveolar hemorrhage",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C51",
+      "concept_index": 51,
+      "concept_name": "goiter",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C52",
+      "concept_index": 52,
+      "concept_name": "pericardial effusion",
+      "category": "disease",
+      "mapping_status": "unmapped"
+    },
+    {
+      "concept_id": "C53",
+      "concept_index": 53,
+      "concept_name": "enteric tube",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C54",
+      "concept_index": 54,
+      "concept_name": "endotracheal tube",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C55",
+      "concept_index": 55,
+      "concept_name": "picc",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C56",
+      "concept_index": 56,
+      "concept_name": "ij line",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C57",
+      "concept_index": 57,
+      "concept_name": "chest port",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C58",
+      "concept_index": 58,
+      "concept_name": "chest tube",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C59",
+      "concept_index": 59,
+      "concept_name": "swan-ganz catheter",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C60",
+      "concept_index": 60,
+      "concept_name": "subclavian line",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C61",
+      "concept_index": 61,
+      "concept_name": "tracheostomy tube",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C62",
+      "concept_index": 62,
+      "concept_name": "pigtail catheter",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C63",
+      "concept_index": 63,
+      "concept_name": "intra-aortic balloon pump",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C64",
+      "concept_index": 64,
+      "concept_name": "mediastinal drain",
+      "category": "tubesandlines",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C65",
+      "concept_index": 65,
+      "concept_name": "cardiac pacer and wires",
+      "category": "device",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C66",
+      "concept_index": 66,
+      "concept_name": "cabg grafts",
+      "category": "device",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C67",
+      "concept_index": 67,
+      "concept_name": "prosthetic valve",
+      "category": "device",
+      "mapping_status": "mapped"
+    },
+    {
+      "concept_id": "C68",
+      "concept_index": 68,
+      "concept_name": "aortic graft/repair",
+      "category": "device",
+      "mapping_status": "mapped"
+    }
+  ],
+  "disease_nodes": [
+    {
+      "disease_id": "D00",
+      "disease_index": 0,
+      "disease_name": "Atelectasis",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D01",
+      "disease_index": 1,
+      "disease_name": "Cardiomegaly",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D02",
+      "disease_index": 2,
+      "disease_name": "Consolidation",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D03",
+      "disease_index": 3,
+      "disease_name": "Edema",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D04",
+      "disease_index": 4,
+      "disease_name": "Enlarged Cardiomediastinum",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D05",
+      "disease_index": 5,
+      "disease_name": "Fracture",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D06",
+      "disease_index": 6,
+      "disease_name": "Lung Lesion",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D07",
+      "disease_index": 7,
+      "disease_name": "Lung Opacity",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D08",
+      "disease_index": 8,
+      "disease_name": "No Finding",
+      "node_role": "derived_output"
+    },
+    {
+      "disease_id": "D09",
+      "disease_index": 9,
+      "disease_name": "Pleural Effusion",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D10",
+      "disease_index": 10,
+      "disease_name": "Pleural Other",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D11",
+      "disease_index": 11,
+      "disease_name": "Pneumonia",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D12",
+      "disease_index": 12,
+      "disease_name": "Pneumothorax",
+      "node_role": "prediction_output"
+    },
+    {
+      "disease_id": "D13",
+      "disease_index": 13,
+      "disease_name": "Support Devices",
+      "node_role": "prediction_output"
+    }
+  ],
+  "edges": [
+    {
+      "source_concept_id": "C00",
+      "target_disease_id": "D07",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C01",
+      "target_disease_id": "D09",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C02",
+      "target_disease_id": "D03",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C03",
+      "target_disease_id": "D12",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C04",
+      "target_disease_id": "D00",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C05",
+      "target_disease_id": "D02",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C06",
+      "target_disease_id": "D04",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C07",
+      "target_disease_id": "D03",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C08",
+      "target_disease_id": "D04",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C09",
+      "target_disease_id": "D04",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C10",
+      "target_disease_id": "D01",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C11",
+      "target_disease_id": "D04",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C12",
+      "target_disease_id": "D10",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C13",
+      "target_disease_id": "D06",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C14",
+      "target_disease_id": "D00",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C15",
+      "target_disease_id": "D07",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C16",
+      "target_disease_id": "D04",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C18",
+      "target_disease_id": "D00",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C22",
+      "target_disease_id": "D06",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C23",
+      "target_disease_id": "D03",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C24",
+      "target_disease_id": "D07",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C25",
+      "target_disease_id": "D09",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C26",
+      "target_disease_id": "D05",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C27",
+      "target_disease_id": "D06",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C35",
+      "target_disease_id": "D07",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C36",
+      "target_disease_id": "D12",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C37",
+      "target_disease_id": "D05",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C41",
+      "target_disease_id": "D05",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C43",
+      "target_disease_id": "D11",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C45",
+      "target_disease_id": "D11",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C49",
+      "target_disease_id": "D06",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C53",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C54",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C55",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C56",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C57",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C58",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C59",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C60",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C61",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C62",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C63",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C64",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C65",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C66",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C67",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    },
+    {
+      "source_concept_id": "C68",
+      "target_disease_id": "D13",
+      "edge_type": "allowed_concept_support",
+      "weight_constraint": "nonnegative"
+    }
+  ]
+}

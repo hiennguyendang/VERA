@@ -1,0 +1,70 @@
+concept_id,concept_index,concept_name,category,mapping_status,target_disease_id,target_disease_name
+C00,0,lung opacity,anatomicalfinding,mapped,D07,Lung Opacity
+C01,1,pleural effusion,anatomicalfinding,mapped,D09,Pleural Effusion
+C02,2,pulmonary edema/hazy opacity,anatomicalfinding,mapped,D03,Edema
+C03,3,pneumothorax,anatomicalfinding,mapped,D12,Pneumothorax
+C04,4,atelectasis,anatomicalfinding,mapped,D00,Atelectasis
+C05,5,consolidation,anatomicalfinding,mapped,D02,Consolidation
+C06,6,mediastinal displacement,anatomicalfinding,mapped,D04,Enlarged Cardiomediastinum
+C07,7,vascular congestion,anatomicalfinding,mapped,D03,Edema
+C08,8,mediastinal widening,anatomicalfinding,mapped,D04,Enlarged Cardiomediastinum
+C09,9,superior mediastinal mass/enlargement,anatomicalfinding,mapped,D04,Enlarged Cardiomediastinum
+C10,10,enlarged cardiac silhouette,anatomicalfinding,mapped,D01,Cardiomegaly
+C11,11,enlarged hilum,anatomicalfinding,mapped,D04,Enlarged Cardiomediastinum
+C12,12,pleural/parenchymal scarring,anatomicalfinding,mapped,D10,Pleural Other
+C13,13,lung lesion,anatomicalfinding,mapped,D06,Lung Lesion
+C14,14,linear/patchy atelectasis,anatomicalfinding,mapped,D00,Atelectasis
+C15,15,airspace opacity,anatomicalfinding,mapped,D07,Lung Opacity
+C16,16,tortuous aorta,anatomicalfinding,mapped,D04,Enlarged Cardiomediastinum
+C17,17,bone lesion,anatomicalfinding,unmapped,,
+C18,18,lobar/segmental collapse,anatomicalfinding,mapped,D00,Atelectasis
+C19,19,vascular calcification,anatomicalfinding,unmapped,,
+C20,20,hyperaeration,anatomicalfinding,unmapped,,
+C21,21,sub-diaphragmatic air,anatomicalfinding,unmapped,,
+C22,22,mass/nodule (not otherwise specified),anatomicalfinding,mapped,D06,Lung Lesion
+C23,23,vascular redistribution,anatomicalfinding,mapped,D03,Edema
+C24,24,infiltration,anatomicalfinding,mapped,D07,Lung Opacity
+C25,25,costophrenic angle blunting,anatomicalfinding,mapped,D09,Pleural Effusion
+C26,26,rib fracture,anatomicalfinding,mapped,D05,Fracture
+C27,27,multiple masses/nodules,anatomicalfinding,mapped,D06,Lung Lesion
+C28,28,hernia,anatomicalfinding,unmapped,,
+C29,29,calcified nodule,anatomicalfinding,unmapped,,
+C30,30,elevated hemidiaphragm,anatomicalfinding,unmapped,,
+C31,31,spinal degenerative changes,anatomicalfinding,unmapped,,
+C32,32,pneumomediastinum,anatomicalfinding,unmapped,,
+C33,33,subcutaneous air,anatomicalfinding,unmapped,,
+C34,34,shoulder osteoarthritis,anatomicalfinding,unmapped,,
+C35,35,increased reticular markings/ild pattern,anatomicalfinding,mapped,D07,Lung Opacity
+C36,36,hydropneumothorax,anatomicalfinding,mapped,D12,Pneumothorax
+C37,37,spinal fracture,anatomicalfinding,mapped,D05,Fracture
+C38,38,scoliosis,anatomicalfinding,unmapped,,
+C39,39,bronchiectasis,anatomicalfinding,unmapped,,
+C40,40,cyst/bullae,anatomicalfinding,unmapped,,
+C41,41,clavicle fracture,anatomicalfinding,mapped,D05,Fracture
+C42,42,diaphragmatic eventration (benign),anatomicalfinding,unmapped,,
+C43,43,pneumonia,disease,mapped,D11,Pneumonia
+C44,44,fluid overload/heart failure,disease,unmapped,,
+C45,45,aspiration,disease,mapped,D11,Pneumonia
+C46,46,copd/emphysema,disease,unmapped,,
+C47,47,granulomatous disease,disease,unmapped,,
+C48,48,interstitial lung disease,disease,unmapped,,
+C49,49,lung cancer,disease,mapped,D06,Lung Lesion
+C50,50,alveolar hemorrhage,disease,unmapped,,
+C51,51,goiter,disease,unmapped,,
+C52,52,pericardial effusion,disease,unmapped,,
+C53,53,enteric tube,tubesandlines,mapped,D13,Support Devices
+C54,54,endotracheal tube,tubesandlines,mapped,D13,Support Devices
+C55,55,picc,tubesandlines,mapped,D13,Support Devices
+C56,56,ij line,tubesandlines,mapped,D13,Support Devices
+C57,57,chest port,tubesandlines,mapped,D13,Support Devices
+C58,58,chest tube,tubesandlines,mapped,D13,Support Devices
+C59,59,swan-ganz catheter,tubesandlines,mapped,D13,Support Devices
+C60,60,subclavian line,tubesandlines,mapped,D13,Support Devices
+C61,61,tracheostomy tube,tubesandlines,mapped,D13,Support Devices
+C62,62,pigtail catheter,tubesandlines,mapped,D13,Support Devices
+C63,63,intra-aortic balloon pump,tubesandlines,mapped,D13,Support Devices
+C64,64,mediastinal drain,tubesandlines,mapped,D13,Support Devices
+C65,65,cardiac pacer and wires,device,mapped,D13,Support Devices
+C66,66,cabg grafts,device,mapped,D13,Support Devices
+C67,67,prosthetic valve,device,mapped,D13,Support Devices
+C68,68,aortic graft/repair,device,mapped,D13,Support Devices

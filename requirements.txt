@@ -1,0 +1,9 @@
+# Install a PyTorch/torchvision pair matching the server's CUDA runtime first.
+numpy>=1.24,<2.0
+Pillow>=10.0,<13.0
+scipy>=1.10,<2.0
+tqdm>=4.66,<5.0
+torch>=2.1
+torchvision>=0.16
+hi-ml-multimodal==0.2.2
+ultralytics>=8.2,<8.5

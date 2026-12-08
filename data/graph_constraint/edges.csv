@@ -1,0 +1,48 @@
+source_concept_id,source_concept_name,source_category,target_disease_id,target_disease_name,edge_type,weight_constraint
+C00,lung opacity,anatomicalfinding,D07,Lung Opacity,allowed_concept_support,nonnegative
+C01,pleural effusion,anatomicalfinding,D09,Pleural Effusion,allowed_concept_support,nonnegative
+C02,pulmonary edema/hazy opacity,anatomicalfinding,D03,Edema,allowed_concept_support,nonnegative
+C03,pneumothorax,anatomicalfinding,D12,Pneumothorax,allowed_concept_support,nonnegative
+C04,atelectasis,anatomicalfinding,D00,Atelectasis,allowed_concept_support,nonnegative
+C05,consolidation,anatomicalfinding,D02,Consolidation,allowed_concept_support,nonnegative
+C06,mediastinal displacement,anatomicalfinding,D04,Enlarged Cardiomediastinum,allowed_concept_support,nonnegative
+C07,vascular congestion,anatomicalfinding,D03,Edema,allowed_concept_support,nonnegative
+C08,mediastinal widening,anatomicalfinding,D04,Enlarged Cardiomediastinum,allowed_concept_support,nonnegative
+C09,superior mediastinal mass/enlargement,anatomicalfinding,D04,Enlarged Cardiomediastinum,allowed_concept_support,nonnegative
+C10,enlarged cardiac silhouette,anatomicalfinding,D01,Cardiomegaly,allowed_concept_support,nonnegative
+C11,enlarged hilum,anatomicalfinding,D04,Enlarged Cardiomediastinum,allowed_concept_support,nonnegative
+C12,pleural/parenchymal scarring,anatomicalfinding,D10,Pleural Other,allowed_concept_support,nonnegative
+C13,lung lesion,anatomicalfinding,D06,Lung Lesion,allowed_concept_support,nonnegative
+C14,linear/patchy atelectasis,anatomicalfinding,D00,Atelectasis,allowed_concept_support,nonnegative
+C15,airspace opacity,anatomicalfinding,D07,Lung Opacity,allowed_concept_support,nonnegative
+C16,tortuous aorta,anatomicalfinding,D04,Enlarged Cardiomediastinum,allowed_concept_support,nonnegative
+C18,lobar/segmental collapse,anatomicalfinding,D00,Atelectasis,allowed_concept_support,nonnegative
+C22,mass/nodule (not otherwise specified),anatomicalfinding,D06,Lung Lesion,allowed_concept_support,nonnegative
+C23,vascular redistribution,anatomicalfinding,D03,Edema,allowed_concept_support,nonnegative
+C24,infiltration,anatomicalfinding,D07,Lung Opacity,allowed_concept_support,nonnegative
+C25,costophrenic angle blunting,anatomicalfinding,D09,Pleural Effusion,allowed_concept_support,nonnegative
+C26,rib fracture,anatomicalfinding,D05,Fracture,allowed_concept_support,nonnegative
+C27,multiple masses/nodules,anatomicalfinding,D06,Lung Lesion,allowed_concept_support,nonnegative
+C35,increased reticular markings/ild pattern,anatomicalfinding,D07,Lung Opacity,allowed_concept_support,nonnegative
+C36,hydropneumothorax,anatomicalfinding,D12,Pneumothorax,allowed_concept_support,nonnegative
+C37,spinal fracture,anatomicalfinding,D05,Fracture,allowed_concept_support,nonnegative
+C41,clavicle fracture,anatomicalfinding,D05,Fracture,allowed_concept_support,nonnegative
+C43,pneumonia,disease,D11,Pneumonia,allowed_concept_support,nonnegative
+C45,aspiration,disease,D11,Pneumonia,allowed_concept_support,nonnegative
+C49,lung cancer,disease,D06,Lung Lesion,allowed_concept_support,nonnegative
+C53,enteric tube,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C54,endotracheal tube,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C55,picc,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C56,ij line,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C57,chest port,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C58,chest tube,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C59,swan-ganz catheter,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C60,subclavian line,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C61,tracheostomy tube,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C62,pigtail catheter,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C63,intra-aortic balloon pump,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C64,mediastinal drain,tubesandlines,D13,Support Devices,allowed_concept_support,nonnegative
+C65,cardiac pacer and wires,device,D13,Support Devices,allowed_concept_support,nonnegative
+C66,cabg grafts,device,D13,Support Devices,allowed_concept_support,nonnegative
+C67,prosthetic valve,device,D13,Support Devices,allowed_concept_support,nonnegative
+C68,aortic graft/repair,device,D13,Support Devices,allowed_concept_support,nonnegative
