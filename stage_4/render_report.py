@@ -16,6 +16,12 @@ from collections import defaultdict
 from pathlib import Path
 
 
+CANDIDATE_LABELS = {
+    "MIMIC_p10019385_s55200571_ec57652d-415ec4ea-c342e27a-53cce3cc-f83ef7a9": "A",
+    "MIMIC_p10013643_s53841005_6e58e826-fc08e4ee-a9ff0245-34c6f4cd-cd0aedc8": "B",
+    "MIMIC_p10013569_s57874790_f1057fa6-32b37b7c-913c3d01-dcd710bc-b269dde8": "C",
+}
+
 COLORS = ["#d1495b", "#00798c", "#edae49", "#30638e", "#6a994e", "#7b2cbf"]
 REGION_NAMES = [
     "abdomen", "aortic arch", "cardiac silhouette", "carina", "cavoatrial junction",
@@ -51,8 +57,10 @@ def image_uri(path: str | None) -> str:
     return f"data:{mime};base64,{payload}"
 
 
-def evidence_text(evidence: list[dict] | None) -> str:
+def evidence_text(evidence: list[dict] | None, status: str | None = None) -> str:
     if not evidence:
+        if status:
+            return esc(status)
         return "-"
     return ", ".join(esc(item.get("concept")) for item in evidence)
 
@@ -92,13 +100,14 @@ def classification_table(rows: list[dict], table_id: str) -> str:
             "<td>{disease}</td><td>{region}</td><td><span class='state {state}'>{state}</span></td>"
             "<td>{evidence}</td><td class='number'>{confidence:.3f}</td></tr>".format(
                 disease=esc(row.get("disease")), region=region_label(row.get("region")),
-                state=esc(row.get("state")), evidence=evidence_text(row.get("evidence")),
+                state=esc(row.get("state")),
+                evidence=evidence_text(row.get("evidence"), row.get("evidence_status")),
                 confidence=float(row.get("confidence") or 0),
             )
         )
     return (
         f"<table class='classification-table' id='{esc(table_id)}'><thead><tr><th>Disease</th><th>Region</th>"
-        "<th>State</th><th>Supporting finding</th><th>Confidence</th></tr></thead>"
+        "<th>State</th><th>Concepts</th><th>Confidence</th></tr></thead>"
         f"<tbody>{''.join(body)}</tbody></table>"
     )
 
@@ -190,7 +199,8 @@ def render_report(report: dict) -> str:
     provisional = policy == "fixed_provisional_fallback"
     warning = (
         "Provisional visualization: fixed smoke-test thresholds; rerender after validation calibration."
-        if provisional else "Validation-fitted per-disease dual thresholds."
+        if provisional else
+        "Validation-fitted disease-region cutoffs."
     )
 
     images = progression.get("images") or {}
@@ -317,8 +327,9 @@ def main() -> int:
             image_id = report.get("image_id")
             if not report.get("has_prior") or (wanted and image_id not in wanted):
                 continue
+            candidate = CANDIDATE_LABELS.get(image_id, "report")
             patient = image_id.split("_")[1] if image_id and "_" in image_id else "case"
-            target = args.out_dir / f"report_{patient}.html"
+            target = args.out_dir / f"{candidate}_{patient}_report.html"
             target.write_text(render_report(report), encoding="utf-8")
             written.append(target)
     if not written:

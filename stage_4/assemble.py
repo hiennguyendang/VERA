@@ -1,6 +1,6 @@
 """M5 core: assemble a faithful report from Stage 2/Stage 3 prediction rows (spec 5, tiers 1-5).
 
-NO diagnosis is generated here — every sentence is a readout of an Stage 2/Stage 3 table cell, and each
+NO diagnosis is generated here — every sentence is a readout of a Stage 2/Stage 3 table cell, and each
 finding carries a provenance pointer back to that cell. The temporal guard (tier 4) is structural:
 a progression clause can ONLY be emitted when an Stage 3 cell exists for this image; with no prior there
 is no code path that produces temporal language.
@@ -32,38 +32,15 @@ def _local_image_path(image_id: str | None) -> str | None:
     return None
 
 
-# ---- tier 3: temperature scaling + thresholds --------------------------------
-def apply_temperature(p: float, t: float = None) -> float:
-    t = config.TEMPERATURE if t is None else t
-    if t == 1.0:
-        return p
-    p = min(max(p, 1e-6), 1 - 1e-6)
-    logit = math.log(p / (1 - p)) / t
-    return 1.0 / (1.0 + math.exp(-logit))
-
-
-def calibrate_prob(p: float, disease: str, temps: dict | None) -> float:
-    """Per-class temperature if available (from calibrate.py), else the global TEMPERATURE."""
-    t = (temps or {}).get(disease, config.TEMPERATURE)
-    return apply_temperature(p, t)
-
-
-def calibrate_threshold(threshold: float, disease: str, temps: dict | None) -> float:
-    """Move a raw-Stage 2 decision threshold onto the same calibrated scale as its probability."""
-    t = (temps or {}).get(disease, config.TEMPERATURE)
-    return apply_temperature(threshold, t)
-
-
 def disease_thresholds(disease: str, thresholds: dict | None,
-                       level: str = "image",
+                       level: str = "region",
                        region: str | None = None) -> tuple[float | None, float | None]:
-    """Return (absent, present) thresholds for image or region predictions."""
+    """Return the validation-fitted (absent, present) regional cutoffs."""
     if thresholds is None:
         return None, None
-    if level == "region" and region is not None and "region_by_name" in thresholds:
-        scope = (thresholds.get("region_by_name") or {}).get(region, {})
-    else:
-        scope = thresholds.get(level, thresholds)
+    if level != "region" or region is None or "region_by_name" not in thresholds:
+        return None, None
+    scope = (thresholds.get("region_by_name") or {}).get(region, {})
     item = scope.get(disease) if isinstance(scope, dict) else None
     if item is None:
         return None, None
@@ -85,25 +62,14 @@ def threshold_state(p: float, absent_threshold: float | None,
     return "unknown" if absent_threshold is not None or present_threshold is not None else None
 
 
-def status_of(p: float) -> str:
-    if p >= config.TAU_ASSERT:
-        return "assert"
-    if p >= config.TAU_UNCERTAIN:
-        return "hedge"
-    if p >= config.TAU_ABSTAIN:
-        return "abstain"           # "cannot be excluded" — defer to the radiologist
-    return "omit"
-
-
 # ---- tier 2: region-disease cells -------------------------------------------
-def disease_regions(stage2_rec: dict | None, disease: str, state: str,
-                    thresholds: dict | None,
-                    concept_gate: dict | None = None) -> list[dict]:
+def disease_regions(stage2rec: dict | None, disease: str, state: str,
+                    thresholds: dict | None) -> list[dict]:
     """Return every confident (region, disease) cell matching the requested state."""
-    if stage2_rec is None:
+    if stage2rec is None:
         return []
     rows = []
-    for region, entry in (stage2_rec.get("regions") or {}).items():
+    for region, entry in (stage2rec.get("regions") or {}).items():
         absent_tau, present_tau = disease_thresholds(
             disease, thresholds, "region", region=region)
         if thresholds is None and absent_tau is None:
@@ -121,9 +87,9 @@ def disease_regions(stage2_rec: dict | None, disease: str, state: str,
             "region": region,
             "state": cell_state,
             "confidence": round(prob if cell_state == "present" else 1.0 - prob, 4),
-            "concepts": concept_evidence(stage2_rec, region, disease, concept_gate=concept_gate)
+            "concepts": concept_evidence(stage2rec, region, disease)
             if cell_state == "present" else [],
-            "cells": region_cells(stage2_rec, region),
+            "cells": region_cells(stage2rec, region),
             "bbox": entry.get("bbox"),
         })
     rows.sort(key=lambda x: x["confidence"], reverse=True)
@@ -135,29 +101,24 @@ def grounding_type(disease: str) -> str:
     return "global" if disease in config.GLOBAL_GROUNDING_DISEASES else "regional"
 
 
-def region_cells(stage2_rec: dict, region: str | None) -> list:
+def region_cells(stage2rec: dict, region: str | None) -> list:
     """The attention-pool 'where' cells [[row,col,weight],...] for a region (Stage 2 infer --topk-cells).
     Faithful intra-region grounding (spec 5.2, 'tín hiệu lấy từ đâu'); [] if not dumped."""
     if region is None:
         return []
-    return ((stage2_rec.get("regions") or {}).get(region) or {}).get("cells", []) or []
+    return ((stage2rec.get("regions") or {}).get(region) or {}).get("cells", []) or []
 
 
-def concept_evidence(stage2_rec: dict, region: str | None, disease: str,
-                     topk: int = 3,
-                     concept_gate: dict | None = None) -> list[dict]:
-    """Graph-valid concept evidence for one disease-region prediction.
+def concept_evidence(stage2rec: dict, region: str | None, disease: str,
+                     topk: int = 3) -> list[dict]:
+    """Top graph-linked Stage-2 concept predictions for one disease-region row.
 
     New Stage 2 output contains disease-conditioned concept lists. Older JSONL remains readable by
     filtering its generic regional concepts through the same concept-disease crosswalk.
     """
     if region is None:
         return []
-    # No gate means no report-visible concept evidence. Disease inference is
-    # unaffected because Stage 2 already consumed the continuous concept bottleneck.
-    if concept_gate is None:
-        return []
-    entry = ((stage2_rec.get("regions") or {}).get(region) or {})
+    entry = ((stage2rec.get("regions") or {}).get(region) or {})
     concepts = (entry.get("disease_concepts") or {}).get(disease)
     if concepts is None:
         allowed = C.CONCEPTS_BY_DISEASE.get(disease, set())
@@ -176,29 +137,20 @@ def concept_evidence(stage2_rec: dict, region: str | None, disease: str,
             probability = float(value)
             contribution = probability
             edge_weight = None
-        if "region_by_name" in concept_gate:
-            gate_item = (((concept_gate.get("region_by_name") or {}).get(region) or {}).get(name))
-            if not isinstance(gate_item, dict) or not gate_item.get("allowed_for_why"):
-                continue
-            threshold = gate_item.get("present_threshold")
-        else:
-            threshold = (concept_gate.get("global") or {}).get(name)
-        if threshold is None or probability < float(threshold):
-            continue
         item = {"concept": name, "prob": probability, "contribution": contribution}
         if edge_weight is not None:
             item["edge_weight"] = float(edge_weight)
         items.append(item)
-    items.sort(key=lambda x: (x["contribution"], x["prob"]), reverse=True)
+    items.sort(key=lambda x: (-x["prob"], x["concept"]))
     return items[:topk]
 
 
 # ---- coverage map: a status for every one of the 29 regions (spec 5.x) -------
-def coverage_map(stage2_rec: dict) -> dict:
+def coverage_map(stage2rec: dict) -> dict:
     """region -> 'abnormal' | 'normal' | 'not_assessable'. Turns silence into a verifiable claim:
     a present region with no finding is asserted normal; an absent region is flagged not-assessable.
     (Stage 2 infer only dumps region diseases >0.5, so 'uncertain' is not separable here.)"""
-    present = stage2_rec.get("regions") or {}
+    present = stage2rec.get("regions") or {}
     out = {}
     for region in C.REGION_NAMES:
         entry = present.get(region)
@@ -215,7 +167,7 @@ def coverage_map(stage2_rec: dict) -> dict:
 def _calibrate_temporal_probs(probs: list[float], disease: str,
                               temporal_temps: dict | None) -> list[float]:
     if not temporal_temps or disease not in temporal_temps:
-        return []
+        return [float(x) for x in probs]
     t = max(float(temporal_temps[disease]), 1e-6)
     logits = [math.log(max(float(x), 1e-8)) / t for x in probs]
     peak = max(logits)
@@ -224,25 +176,24 @@ def _calibrate_temporal_probs(probs: list[float], disease: str,
     return [x / total for x in exps]
 
 
-def temporal_of(stage3_rec: dict | None, disease: str,
+def temporal_of(stage3rec: dict | None, disease: str,
                 temporal_temps: dict | None = None,
                 temporal_gates: dict | None = None) -> dict | None:
     """Return a confident three-class disease-level temporal decision."""
-    if (stage3_rec is None or not temporal_temps or disease not in temporal_temps
-            or not temporal_gates or disease not in temporal_gates):
+    if stage3rec is None:
         return None
-    disease_readout = (stage3_rec.get("diseases") or {}).get(disease)
+    disease_readout = (stage3rec.get("diseases") or {}).get(disease)
     if disease_readout is not None:
         change = disease_readout.get("change", "stable")
         probs = _calibrate_temporal_probs(disease_readout.get("probs") or [], disease, temporal_temps)
-        if len(probs) != C.NUM_PROG:
-            return None
         cls = int(max(range(len(probs)), key=lambda i: probs[i])) if probs else 0
         change = C.PROG_NAMES[cls]
         confidence = float(probs[cls]) if probs else 0.0
-        gate = (temporal_gates[disease].get(change) or {}).get("threshold")
-        if gate is None:
-            return None
+        gate = config.TAU_PROG
+        if temporal_gates is not None and disease in temporal_gates:
+            gate = (temporal_gates[disease].get(change) or {}).get("threshold")
+            if gate is None:
+                return None
         if confidence < float(gate):
             return None
         return {
@@ -250,13 +201,13 @@ def temporal_of(stage3_rec: dict | None, disease: str,
             "prob": confidence,
             "probs": probs,
             "region": disease_readout.get("lead_region") if change != "stable" else None,
-            "aggregation": stage3_rec.get("aggregation", "logsumexp_region_logits"),
+            "aggregation": stage3rec.get("aggregation", "logsumexp_region_logits"),
         }
 
     # Backward-compatible rollup for older inference JSONL. Summing regional
     # class probabilities preserves all three classes instead of treating an
     # omitted change cell as stable.
-    regions = stage3_rec.get("regions") or {}
+    regions = stage3rec.get("regions") or {}
     candidates: list[tuple[str, dict]] = []
     for region, cells in regions.items():
         cell = (cells or {}).get(disease)
@@ -282,14 +233,14 @@ def temporal_of(stage3_rec: dict | None, disease: str,
             key=lambda rc: float((rc[1].get("probs") or [0.0, 0.0, 0.0])[cls]),
         )[0]
     probs = _calibrate_temporal_probs([score / total for score in scores], disease, temporal_temps)
-    if len(probs) != C.NUM_PROG:
-        return None
     cls = int(max(range(3), key=lambda k: probs[k]))
     change = C.PROG_NAMES[cls]
     confidence = probs[cls]
-    gate = (temporal_gates[disease].get(change) or {}).get("threshold")
-    if gate is None:
-        return None
+    gate = config.TAU_PROG
+    if temporal_gates is not None and disease in temporal_gates:
+        gate = (temporal_gates[disease].get(change) or {}).get("threshold")
+        if gate is None:
+            return None
     if confidence < float(gate):
         return None
     return {
@@ -309,26 +260,27 @@ def _compact_names(names: list[str], limit: int = 3) -> str:
     if len(names) <= limit:
         return ", ".join(names)
     remainder = len(names) - limit
-    return f"{', '.join(names[:limit])}, and {remainder} other regions"
+    noun = "region" if remainder == 1 else "regions"
+    return f"{', '.join(names[:limit])}, and {remainder} other {noun}"
 
 
 def _finding_text(disease: str, status: str, regions: list[dict] | None = None,
                   concepts: list[dict] | None = None) -> str:
     phrase = C.DISEASE_PHRASE.get(disease, disease.lower())
-    if status == "absent":
-        negative_phrase = phrase
-        for article in ("a ", "an ", "another "):
-            if negative_phrase.startswith(article):
-                negative_phrase = negative_phrase[len(article):]
-                break
-        return f"No {negative_phrase}."
-    verb = "are" if disease in _PLURAL else "is"
     region_names = []
     for row in regions or []:
         name = row.get("region")
         if name and name not in region_names:
             region_names.append(name)
     loc = f" in {_compact_names(region_names)}" if region_names else ""
+    if status == "absent":
+        negative_phrase = phrase
+        for article in ("a ", "an ", "another "):
+            if negative_phrase.startswith(article):
+                negative_phrase = negative_phrase[len(article):]
+                break
+        return f"No {negative_phrase}{loc}."
+    verb = "are" if disease in _PLURAL else "is"
     evidence_names = []
     for item in concepts or []:
         name = item.get("concept")
@@ -336,7 +288,11 @@ def _finding_text(disease: str, status: str, regions: list[dict] | None = None,
             evidence_names.append(name)
     evidence = f"; supported by {', '.join(evidence_names[:3])}" if evidence_names else ""
     if status == "assert":
-        s = f"{phrase} {verb} present{loc}{evidence}."
+        if not evidence_names:
+            s = f"{phrase} {verb} present{loc}."
+        else:
+            evidence = f"; predicted concepts include {', '.join(evidence_names[:3])}"
+            s = f"{phrase} {verb} present{loc}{evidence}."
     elif status == "hedge":
         s = f"there may be {phrase}{loc}{evidence}."
     else:  # abstain
@@ -360,176 +316,150 @@ def _change_text(disease: str, change: str, lead_region: str | None) -> str:
     return text[0].upper() + text[1:]
 
 
-def assemble_image(stage2_rec: dict, stage3_rec: dict | None, temps: dict | None = None,
-                   prior_stage2_rec: dict | None = None,
+def assemble_image(stage2rec: dict, stage3rec: dict | None,
+                   prior_stage2rec: dict | None = None,
                    thresholds: dict | None = None,
                    temporal_temps: dict | None = None,
                    temporal_gates: dict | None = None,
-                   concept_gate: dict | None = None,
                    include_absent: bool = False) -> dict:
-    del include_absent  # binary present/absent output is now the report contract
-    image_disease = stage2_rec.get("image_disease") or {}
+    del include_absent  # Stage 4 uses regional cutoffs only
     current_findings: list[dict] = []
     classification_rows: list[dict] = []
     interval_changes: list[dict] = []
-    disease_states: list[dict] = []
     state_cache: dict[str, dict] = {}
-
     for disease in C.CHEX_NAMES:
         if disease == C.NO_FINDING:
             continue
-        p = calibrate_prob(float(image_disease.get(disease, 0.0)), disease, temps)
-        raw_abs_tau, raw_present_tau = disease_thresholds(disease, thresholds, "image")
-        if thresholds is None:
-            raw_abs_tau = config.TAU_ABSTAIN if raw_abs_tau is None else raw_abs_tau
-            raw_present_tau = config.TAU_ASSERT if raw_present_tau is None else raw_present_tau
-        abs_tau = calibrate_threshold(raw_abs_tau, disease, temps) if raw_abs_tau is not None else None
-        present_tau = calibrate_threshold(raw_present_tau, disease, temps) \
-            if raw_present_tau is not None else None
-        state = threshold_state(p, abs_tau, present_tau)
-        confidence = p if state == "present" else (1.0 - p if state == "absent" else None)
-        current_regions = disease_regions(stage2_rec, disease, state, thresholds, concept_gate) \
-            if state in {"present", "absent"} else []
-
-        prior_state = None
-        prior_confidence = None
-        prior_present_regions: list[dict] = []
-        if prior_stage2_rec is not None:
-            prior_raw = float((prior_stage2_rec.get("image_disease") or {}).get(disease, 0.0))
-            prior_p = calibrate_prob(prior_raw, disease, temps)
-            prior_state = threshold_state(prior_p, abs_tau, present_tau)
-            if prior_state in {"present", "absent"}:
-                prior_confidence = prior_p if prior_state == "present" else 1.0 - prior_p
-            prior_present_regions = disease_regions(
-                prior_stage2_rec, disease, "present", thresholds, concept_gate)
-
-        current_present_regions = disease_regions(
-            stage2_rec, disease, "present", thresholds, concept_gate)
+        present_regions = disease_regions(stage2rec, disease, "present", thresholds)
+        absent_regions = disease_regions(stage2rec, disease, "absent", thresholds)
         state_cache[disease] = {
-            "state": state,
-            "confidence": confidence,
-            "regions": current_regions,
-            "present_regions": current_present_regions,
-            "prior_state": prior_state,
-            "prior_confidence": prior_confidence,
-            "prior_present_regions": prior_present_regions,
-            "thresholds": {
-                "raw_absent": raw_abs_tau,
-                "raw_present": raw_present_tau,
-                "calibrated_absent": abs_tau,
-                "calibrated_present": present_tau,
-            },
+            "present_regions": present_regions,
+            "absent_regions": absent_regions,
         }
 
-        if state not in {"present", "absent"} or not current_regions:
-            continue
-        disease_states.append({"disease": disease, "state": state, "confidence": round(confidence, 4)})
-        status = "assert" if state == "present" else "absent"
-        concepts = [{"region": row["region"], **concept}
-                    for row in current_regions for concept in row["concepts"]]
-        finding = {
-            "disease": disease,
-            "status": status,
-            "state": state,
-            "confidence": round(confidence, 4),
-            "regions": current_regions,
-            "concepts": concepts,
-            "text": _finding_text(disease, status, current_regions, concepts),
-            "provenance": {
-                "stage2_image_prob": round(p, 4),
-                "stage2_thresholds": state_cache[disease]["thresholds"],
-                "stage2_region_cells": current_regions,
-                "stage2_concepts": concepts,
-            },
-        }
-        current_findings.append(finding)
-        for region_row in current_regions:
-            classification_rows.append({
+        # Stage 4 is regional-only. A disease is reportable only through a
+        # validated (disease, region) cell; image-level probabilities are not
+        # used as a gate, a fallback, or a temporal endpoint.
+        for state, current_regions in (("present", present_regions),
+                                       ("absent", absent_regions)):
+            if not current_regions:
+                continue
+            confidence = max(row["confidence"] for row in current_regions)
+            concepts = [{"region": row["region"], **concept}
+                        for row in current_regions for concept in row["concepts"]]
+            status = "assert" if state == "present" else "absent"
+            finding = {
                 "disease": disease,
-                "region": region_row["region"],
+                "status": status,
                 "state": state,
-                "evidence": region_row["concepts"] if state == "present" else [],
-                "evidence_source": ("predicted_graph_valid_concepts" if state == "present"
-                                     else "no_concept_for_absent_state"),
                 "confidence": round(confidence, 4),
-                "region_score": region_row["confidence"],
-                "bbox": region_row.get("bbox"),
-                "image_confidence": round(confidence, 4),
-            })
+                "regions": current_regions,
+                "concepts": concepts,
+                "decision_tier": state,
+                "localization_status": "validated_region",
+                "evidence_status": ("predicted_concepts_available" if concepts else None),
+                "text": _finding_text(disease, status, current_regions, concepts),
+                "provenance": {
+                    "stage2_region_cells": current_regions,
+                    "stage2_concepts": concepts,
+                },
+            }
+            current_findings.append(finding)
+            for region_row in current_regions:
+                classification_rows.append({
+                    "disease": disease,
+                    "region": region_row["region"],
+                    "state": state,
+                    "evidence": region_row["concepts"] if state == "present" else [],
+                    "evidence_status": None,
+                    "evidence_source": ("predicted_graph_linked_concepts" if state == "present"
+                                         else "no_concept_for_absent_state"),
+                    "confidence": round(region_row["confidence"], 4),
+                    "region_score": region_row["confidence"],
+                    "bbox": region_row.get("bbox"),
+                })
 
-    if stage3_rec is not None and prior_stage2_rec is not None:
+    if stage3rec is not None and prior_stage2rec is not None:
         for disease in C.CHEX_NAMES:
             if disease in C.PROGRESSION_EXCLUDED:
                 continue
             cached = state_cache[disease]
-            state = cached["state"]
-            prior_state = cached["prior_state"]
             current_present = cached["present_regions"]
-            prior_present = cached["prior_present_regions"]
-            if state != "present" and prior_state != "present":
+            current_absent = cached["absent_regions"]
+            prior_present = disease_regions(prior_stage2rec, disease, "present", thresholds)
+            prior_absent = disease_regions(prior_stage2rec, disease, "absent", thresholds)
+            if not current_present and not prior_present:
                 continue
 
-            temporal = temporal_of(stage3_rec, disease, temporal_temps, temporal_gates)
-            change = None
-            lead_region = None
-            lead_source = None
-            if state == "present" and prior_state == "absent":
-                change = "new"
-                lead = max(current_present, key=lambda row: row["confidence"], default=None)
-                lead_region = lead["region"] if lead else None
-                lead_source = "current_presence_crossing"
-                regions = current_present
-                confidence = min(cached["confidence"], cached["prior_confidence"])
-            elif state == "absent" and prior_state == "present":
-                change = "resolved"
-                lead = max(prior_present, key=lambda row: row["confidence"], default=None)
-                lead_region = lead["region"] if lead else None
-                lead_source = "prior_presence_crossing"
-                regions = prior_present
-                confidence = min(cached["confidence"], cached["prior_confidence"])
-            elif temporal is not None:
+            temporal = temporal_of(stage3rec, disease, temporal_temps, temporal_gates)
+            current_present_by_name = {row["region"]: row for row in current_present}
+            current_absent_by_name = {row["region"]: row for row in current_absent}
+            prior_present_by_name = {row["region"]: row for row in prior_present}
+            prior_absent_by_name = {row["region"]: row for row in prior_absent}
+
+            # A missing present call is not evidence of absence: the cell may
+            # be unknown or have no supported cutoff. Call new/resolved only
+            # for matched regions with an explicit opposite regional state.
+            new_regions = [row for name, row in current_present_by_name.items()
+                           if name in prior_absent_by_name]
+            resolved_regions = [row for name, row in prior_present_by_name.items()
+                                if name in current_absent_by_name]
+            transitions = []
+            if new_regions:
+                transitions.append(("new", new_regions, "current_present_previous_absent_region"))
+            if resolved_regions:
+                transitions.append(("resolved", resolved_regions, "previous_present_current_absent_region"))
+
+            if not transitions and temporal is not None:
                 change = temporal["prog"]
                 lead_region = temporal.get("region") if change != "stable" else None
-                lead_source = temporal.get("aggregation") if lead_region else None
-                regions = current_present or prior_present
-                confidence = float(temporal["prob"])
-            else:
+                transitions.append((change, current_present or prior_present,
+                                    temporal.get("aggregation") if lead_region else None))
+            if not transitions:
                 continue
 
-            current_by_name = {row["region"]: row for row in current_present}
-            prior_by_name = {row["region"]: row for row in prior_present}
-            region_names = []
-            for row in regions:
-                if row["region"] not in region_names:
-                    region_names.append(row["region"])
-            region_payload = [{
-                "region": name,
-                "current_bbox": (current_by_name.get(name) or {}).get("bbox"),
-                "prior_bbox": (prior_by_name.get(name) or {}).get("bbox"),
-            } for name in region_names]
-            lead_current_bbox = (((stage2_rec.get("regions") or {}).get(lead_region) or {}).get("bbox")
-                                 if lead_region else None)
-            lead_prior_bbox = (((prior_stage2_rec.get("regions") or {}).get(lead_region) or {}).get("bbox")
-                               if lead_region else None)
-            interval_changes.append({
-                "disease": disease,
-                "change": change,
-                "regions": region_payload,
-                "lead_region": lead_region,
-                "lead_bbox": {
-                    "current": lead_current_bbox,
-                    "prior": lead_prior_bbox,
-                } if lead_region else None,
-                "confidence": round(float(confidence), 4),
-                "temporal": temporal,
-                "text": _change_text(disease, change, lead_region),
-                "provenance": {
-                    "lead_source": lead_source,
-                    "current_state": state,
-                    "prior_state": prior_state,
-                    "stage3": temporal,
-                },
-            })
+            current_image_regions = stage2rec.get("regions") or {}
+            previous_image_regions = prior_stage2rec.get("regions") or {}
+            for change, regions, lead_source in transitions:
+                lead = (max(regions, key=lambda row: row["confidence"], default=None)
+                        if change in {"new", "resolved"} else None)
+                lead_region = (lead["region"] if lead else
+                               (temporal.get("region") if temporal and change != "stable" else None))
+                confidence = (max(row["confidence"] for row in regions)
+                              if change in {"new", "resolved"} else float(temporal["prob"]))
+                region_names = list(dict.fromkeys(row["region"] for row in regions))
+                region_payload = [{
+                    "region": name,
+                    "current_bbox": (current_image_regions.get(name) or {}).get("bbox"),
+                    "prior_bbox": (previous_image_regions.get(name) or {}).get("bbox"),
+                } for name in region_names]
+                lead_current_bbox = ((current_image_regions.get(lead_region) or {}).get("bbox")
+                                     if lead_region else None)
+                lead_prior_bbox = ((previous_image_regions.get(lead_region) or {}).get("bbox")
+                                   if lead_region else None)
+                interval_changes.append({
+                    "disease": disease,
+                    "change": change,
+                    "regions": region_payload,
+                    "lead_region": lead_region,
+                    "lead_bbox": {
+                        "current": lead_current_bbox,
+                        "prior": lead_prior_bbox,
+                    } if lead_region else None,
+                    "confidence": round(float(confidence), 4),
+                    "temporal": temporal if change not in {"new", "resolved"} else None,
+                    "text": _change_text(disease, change, lead_region),
+                    "provenance": {
+                        "lead_source": lead_source,
+                        "transition_basis": ("matched_region_present_absent_states"
+                                             if change in {"new", "resolved"} else "stage3_temporal_gate"),
+                        "current_regional_presence": bool(current_present),
+                        "previous_regional_presence": bool(prior_present),
+                        "current_regional_absence": bool(current_absent),
+                        "previous_regional_absence": bool(prior_absent),
+                        "stage3": temporal if change not in {"new", "resolved"} else None,
+                    },
+                })
 
     classification_box_map: dict[str, dict] = {}
     for row in classification_rows:
@@ -548,45 +478,57 @@ def assemble_image(stage2_rec: dict, stage3_rec: dict | None, temps: dict | None
         "disease": row["disease"], "change": row["change"],
         "region": row["lead_region"], "bbox": (row.get("lead_bbox") or {}).get("prior"),
     } for row in interval_changes if row.get("lead_region") and (row.get("lead_bbox") or {}).get("prior")]
-    normal = (len(disease_states) == len(C.CHEX_NAMES) - 1 and
-              all(row["state"] == "absent" for row in disease_states))
+    regional_states = [
+        {"disease": disease, "state": "present", "confidence": round(
+            max(row["confidence"] for row in cached["present_regions"]), 4),
+            "scope": "region"}
+        for disease, cached in state_cache.items() if cached["present_regions"]
+    ]
+    regional_states.extend(
+        {"disease": disease, "state": "absent", "confidence": round(
+            max(row["confidence"] for row in cached["absent_regions"]), 4),
+            "scope": "region"}
+        for disease, cached in state_cache.items()
+        if not cached["present_regions"] and cached["absent_regions"]
+    )
+    regional_empty = not classification_rows
     report = {
         "schema_version": "vera_report_v2",
-        "threshold_policy": "validation_per_disease_dual_threshold",
-        "image_id": stage2_rec.get("image_id"),
-        "prior_image_id": (stage3_rec or {}).get("prior_image_id"),
-        "has_prior": stage3_rec is not None,
-        "normal": normal,
+        "threshold_policy": ("validation_per_region_dual_threshold"
+                             if thresholds is not None else "fixed_provisional_fallback"),
+        "image_id": stage2rec.get("image_id"),
+        "prior_image_id": (stage3rec or {}).get("prior_image_id"),
+        "has_prior": stage3rec is not None,
+        "regional_empty": regional_empty,
         "classification": {
-            "image": {"image_id": stage2_rec.get("image_id"),
-                      "path": _local_image_path(stage2_rec.get("image_id")),
+            "image": {"image_id": stage2rec.get("image_id"),
+                      "path": _local_image_path(stage2rec.get("image_id")),
                       "boxes": classification_boxes},
             "table": classification_rows,
             "text": "",
         },
         "progression": {
             "images": {
-                "prior": {"image_id": (stage3_rec or {}).get("prior_image_id"),
-                          "path": _local_image_path((stage3_rec or {}).get("prior_image_id")),
+                "prior": {"image_id": (stage3rec or {}).get("prior_image_id"),
+                          "path": _local_image_path((stage3rec or {}).get("prior_image_id")),
                           "boxes": progression_prior_boxes},
-                "current": {"image_id": stage2_rec.get("image_id"),
-                            "path": _local_image_path(stage2_rec.get("image_id")),
+                "current": {"image_id": stage2rec.get("image_id"),
+                            "path": _local_image_path(stage2rec.get("image_id")),
                             "boxes": progression_current_boxes},
             },
             "table": interval_changes,
             "text": "",
-        } if stage3_rec is not None else None,
+        } if stage3rec is not None else None,
         "current_findings": current_findings,
         "interval_changes": interval_changes,
-        "disease_states": disease_states,
+        "regional_states": regional_states,
         "findings": current_findings,
         "tables": {"classification": classification_rows, "progression": interval_changes},
-        "coverage_map": coverage_map(stage2_rec),
-        "box_source": stage2_rec.get("box_source"),
+        "coverage_map": coverage_map(stage2rec),
+        "box_source": stage2rec.get("box_source"),
         "calibration_provenance": {
             "disease_thresholds": (thresholds or {}).get("_artifact"),
-            "concept_gate": (concept_gate or {}).get("_artifact"),
-            "stage2_checkpoint_sha256": stage2_rec.get("stage2_checkpoint_sha256"),
+            "stage2_checkpoint_sha256": stage2rec.get("stage2_checkpoint_sha256"),
         },
     }
     return report
@@ -594,11 +536,11 @@ def assemble_image(stage2_rec: dict, stage3_rec: dict | None, temps: dict | None
 
 # ---- tier 5: realize (template, faithful default) ---------------------------
 def realize_template(report: dict) -> str:
-    if report["normal"]:
-        return "No acute cardiopulmonary abnormality."
     # asserts first, then hedges, then abstains; stable order within by disease index
     order = {"assert": 0, "hedge": 1, "abstain": 2, "absent": 3}
     findings = report.get("current_findings") or report.get("findings") or []
+    if not findings:
+        return "No validated regional disease cell passed the reporting cutoff."
     findings = sorted(findings, key=lambda f: (order[f["status"]], C.CHEX_NAMES.index(f["disease"])))
     return " ".join(f["text"] for f in findings)
 

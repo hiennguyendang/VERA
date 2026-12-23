@@ -1,4 +1,14 @@
-"""Assemble table-first reports from validated Stage-2/3 outputs using fixed rules."""
+"""M5 CLI: join Stage 2 + Stage 3 predictions -> faithful reports + verification report.
+
+    python stage_4/run.py --stage2-pred data/stage2_test_predictions.jsonl --stage3-pred data/stage3_test_predictions.jsonl \
+        --out data/m5_reports.jsonl
+
+Each output line contains the three-part VERA report: classification,
+progression (when a prior exists), and optional ground_truth reference blocks.
+The constrained paraphraser is OFF by default (template only). If a finding's realized text fails
+verify (out-of-table / coverage / temporal), it falls back to the template — by construction the
+template cannot go out of table.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +20,7 @@ from pathlib import Path
 import config
 from assemble import assemble_image, realize_interval_template, realize_template
 from ground_truth import attach_ground_truth
+from paraphrase import paraphrase
 from verify import verify
 
 
@@ -34,14 +45,6 @@ def _load_jsonl(path: Path) -> dict[str, dict]:
             if "image_id" in r:
                 out[r["image_id"]] = r
     return out
-
-
-def _load_temperature(path) -> dict | None:
-    p = Path(path) if path else None
-    if p and p.exists():
-        t = json.loads(p.read_text(encoding="utf-8"))
-        return t.get("per_class", t) if isinstance(t, dict) else None
-    return None
 
 
 def _load_temporal_calibration(path) -> tuple[dict | None, dict | None]:
@@ -70,30 +73,6 @@ def _load_thresholds(path) -> dict | None:
     return raw
 
 
-def _load_concept_gate(path) -> dict | None:
-    p = Path(path) if path else None
-    if not p or not p.exists():
-        return None
-    data = json.loads(p.read_text(encoding="utf-8"))
-    if isinstance(data, dict) and isinstance(data.get("region_by_name"), dict):
-        return {
-            "region_by_name": data["region_by_name"],
-            "_artifact": {
-                "sha256": _sha256(p), "path": str(p),
-                "schema_version": data.get("schema_version"),
-                "provenance": data.get("provenance"),
-            },
-        }
-    allowed = data.get("allow", []) if isinstance(data, dict) else []
-    gate = {}
-    for item in allowed:
-        threshold = item.get("explanation_threshold", item.get("best_threshold"))
-        if item.get("allowed_for_why") and threshold is not None:
-            gate[str(item["concept"])] = float(threshold)
-    return {"global": gate, "_artifact": {"sha256": _sha256(p), "path": str(p),
-                                             "schema_version": "legacy"}}
-
-
 def _validate_stage2_provenance(stage2_map: dict[str, dict], artifact: dict | None,
                             artifact_name: str) -> None:
     provenance = ((artifact or {}).get("_artifact") or {}).get("provenance") or {}
@@ -118,14 +97,15 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--stage2-pred", type=Path, default=config.DEFAULT_STAGE2_PRED)
     p.add_argument("--stage3-pred", type=Path, default=config.DEFAULT_STAGE3_PRED, help="optional; omit => no temporal")
     p.add_argument("--out", type=Path, default=config.DEFAULT_OUT)
-    p.add_argument("--temperature", type=Path, default=config.TEMPERATURE_PATH,
-                   help="per-class temperature json from calibrate.py (optional)")
     p.add_argument("--temporal-temperature", type=Path, default=config.TEMPORAL_TEMPERATURE_PATH,
                    help="per-disease temporal temperature json (optional)")
     p.add_argument("--thresholds", type=Path, default=config.DISEASE_THRESHOLDS_PATH,
-                   help="validation-selected image/region absent+present thresholds (optional)")
-    p.add_argument("--concept-gate", type=Path, default=config.CONCEPT_GATE_PATH,
-                   help="validation-selected concept allow-list and thresholds")
+                   help="validation-selected disease--region absent/present thresholds (optional)")
+    p.add_argument("--allow-fixed-threshold-fallback", action="store_true",
+                   help="allow provisional 0.10/0.50 thresholds for smoke demos only")
+    p.add_argument("--include-absent", action="store_true",
+                   help="deprecated compatibility flag; present/absent is now the report default")
+    p.add_argument("--realize", default=config.REALIZE, choices=["template", "paraphrase"])
     p.add_argument("--stats-json", type=Path, default=None, help="optional machine-readable verify stats")
     p.add_argument("--ground-truth-metadata", type=Path, default=None,
                    help="optional MIMIC metadata JSONL; appends GT tables and one metadata report text")
@@ -136,21 +116,27 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def run(stage2_map: dict, stage3_map: dict, temps: dict | None = None,
-        thresholds: dict | None = None, temporal_temps: dict | None = None,
-        temporal_gates: dict | None = None,
-        concept_gate: dict | None = None) -> tuple[list[dict], dict]:
-    reports, stats = [], {"n": 0, "normal": 0, "with_prior": 0, "out_of_table": 0,
-                          "coverage_miss": 0, "temporal_halluc": 0}
-    for iid, stage2_rec in stage2_map.items():
-        stage3_rec = stage3_map.get(iid)
-        prior_stage2_rec = stage2_map.get((stage3_rec or {}).get("prior_image_id")) if stage3_rec else None
-        report = assemble_image(stage2_rec, stage3_rec, temps, prior_stage2_rec,
+def run(stage2_map: dict, stage3_map: dict, realize: str = "template", backend=None,
+        thresholds: dict | None = None,
+        include_absent: bool = False, temporal_temps: dict | None = None,
+        temporal_gates: dict | None = None) -> tuple[list[dict], dict]:
+    reports, stats = [], {"n": 0, "regional_empty": 0, "with_prior": 0, "out_of_table": 0,
+                          "coverage_miss": 0, "temporal_halluc": 0, "paraphrase_fallback": 0}
+    for iid, stage2rec in stage2_map.items():
+        stage3rec = stage3_map.get(iid)
+        prior_stage2rec = stage2_map.get((stage3rec or {}).get("prior_image_id")) if stage3rec else None
+        report = assemble_image(stage2rec, stage3rec, prior_stage2rec=prior_stage2rec,
                                 thresholds=thresholds, temporal_temps=temporal_temps,
                                 temporal_gates=temporal_gates,
-                                concept_gate=concept_gate)
+                                include_absent=include_absent)
         text = realize_template(report)
         interval_text = realize_interval_template(report)
+        if realize == "paraphrase":
+            cand = paraphrase(report, text, backend)
+            if verify(report, cand)["ok"]:
+                text = cand
+            else:
+                stats["paraphrase_fallback"] += 1            # keep the faithful template
         v = verify(report, text)
         report["current_text"] = text
         report["interval_text"] = interval_text
@@ -160,7 +146,7 @@ def run(stage2_map: dict, stage3_map: dict, temps: dict | None = None,
         report["text"], report["verify"] = text, v
         reports.append(report)
         stats["n"] += 1
-        stats["normal"] += int(report["normal"])
+        stats["regional_empty"] += int(report.get("regional_empty", False))
         stats["with_prior"] += int(report["has_prior"])
         stats["out_of_table"] += int(bool(v["out_of_table"]))
         stats["coverage_miss"] += int(bool(v["coverage_miss"]))
@@ -174,51 +160,31 @@ def main() -> int:
     stage3_map = _load_jsonl(args.stage3_pred)
     if not stage2_map:
         raise SystemExit(f"[ERROR] no Stage 2 predictions at {args.stage2_pred}")
-    temps = _load_temperature(args.temperature)
     temporal_temps, temporal_gates = _load_temporal_calibration(args.temporal_temperature)
-    temporal_meta = {}
-    if args.temporal_temperature.is_file():
-        temporal_meta = json.loads(args.temporal_temperature.read_text(encoding="utf-8"))
     thresholds = _load_thresholds(args.thresholds)
-    concept_gate = _load_concept_gate(args.concept_gate)
-    concept_count = (sum(
-        int(bool(item.get("allowed_for_why")))
-        for region in (concept_gate or {}).get("region_by_name", {}).values()
-        for item in region.values()) if concept_gate else 0)
     print(f"Stage 2 rows: {len(stage2_map):,} | Stage 3 rows: {len(stage3_map):,} | "
-          f"temperature: {'per-class' if temps else 'identity (T=1)'} | "
           f"temporal temperature: {'per-disease' if temporal_temps else 'raw'} | "
-          f"temporal gates: {'validation-fitted' if temporal_gates else 'none'} | "
-          f"thresholds: {'dual image/region' if thresholds else 'none'} | "
-          f"concept evidence gates: {concept_count if concept_gate is not None else 'none (omit evidence)'} | "
+          f"temporal gates: {'validation-fitted' if temporal_gates else 'fixed fallback'} | "
+          f"thresholds: {'regional dual' if thresholds else 'none'} | "
           f"ground truth: {'metadata labels' if args.ground_truth_metadata else 'none'} | "
-          "visible states: present/absent (unknown omitted)")
-    if thresholds is None:
+          "visible disease-region states: present/absent (unknown omitted)")
+    if thresholds is None and not args.allow_fixed_threshold_fallback:
         raise SystemExit(
-            "[ERROR] validation-fitted dual thresholds are required. Run Stage 2 validation "
-            "diagnostics and export the threshold artifact before assembling reports.")
+            "[ERROR] validation-fitted regional dual thresholds are required. Run Stage 2 validation "
+            "diagnostics and export_thresholds.py, or pass "
+            "--allow-fixed-threshold-fallback for a non-paper smoke demo.")
+    if thresholds is None:
+        print("[WARNING] no validation threshold artifact: using fixed 0.10/0.50 "
+              "provisional fallback; do not use this report as paper evidence")
     elif not isinstance(thresholds.get("region_by_name"), dict):
         raise SystemExit(
             "[ERROR] threshold artifact has no pair-specific region_by_name table; "
-            "rerun stage_2/scripts/8-calibrate_report.py")
+            "rerun stage_2/scripts/11-calibrate_report.py")
     if thresholds is not None:
         _validate_stage2_provenance(stage2_map, thresholds, "disease threshold artifact")
-    if concept_gate is None or not isinstance(concept_gate.get("region_by_name"), dict):
-        raise SystemExit(
-            "[ERROR] the validation-fitted concept evidence gate is required. "
-            "Run stage_2/scripts/8-calibrate_report.py before assembling reports.")
-    _validate_stage2_provenance(stage2_map, concept_gate, "concept gate artifact")
-    if stage3_map and (not temporal_temps or not temporal_gates):
-        raise SystemExit(
-            "[ERROR] calibrated Stage-3 temperatures and confidence gates are required "
-            "when Stage 3 predictions are supplied. Run stage_3/scripts/7-calibrate_temporal.py.")
-    if stage3_map and (temporal_meta.get("split") != "val" or temporal_meta.get("box_source") != "detector"):
-        raise SystemExit(
-            "[ERROR] Stage-3 report calibration must use validation predictions and detector boxes.")
-
-    reports, stats = run(stage2_map, stage3_map, temps=temps, thresholds=thresholds,
-                         temporal_temps=temporal_temps, temporal_gates=temporal_gates,
-                         concept_gate=concept_gate)
+    reports, stats = run(stage2_map, stage3_map, args.realize,
+                         thresholds=thresholds, include_absent=args.include_absent,
+                         temporal_temps=temporal_temps, temporal_gates=temporal_gates)
     if args.ground_truth_metadata:
         reports = [attach_ground_truth(
             report,
@@ -233,9 +199,9 @@ def main() -> int:
 
     n = max(stats["n"], 1)
     print(f"[DONE] {stats['n']:,} reports -> {args.out}")
-    print(f"  normal {stats['normal']:,} | with prior {stats['with_prior']:,}")
+    print(f"  empty regional readout {stats['regional_empty']:,} | with prior {stats['with_prior']:,}")
     print(f"  out-of-table {stats['out_of_table']}/{n}  coverage-miss {stats['coverage_miss']}/{n}  "
-          f"temporal-halluc {stats['temporal_halluc']}/{n}")
+          f"temporal-halluc {stats['temporal_halluc']}/{n}  paraphrase-fallback {stats['paraphrase_fallback']}")
     if args.stats_json:
         args.stats_json.parent.mkdir(parents=True, exist_ok=True)
         args.stats_json.write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")

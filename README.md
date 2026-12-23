@@ -222,8 +222,8 @@ python stage_3/scripts/5-mscxrt_audit.py \
 ### 6. Evaluate, calibrate, and generate reports
 
 First evaluate the selected detector-box Stage-2 model on validation data and
-save the calibration dump. Then fit the paper's report thresholds and evidence
-gate:
+save the calibration dump. Then fit the paper's disease-region report
+thresholds:
 
 ```bash
 python stage_2/scripts/5-eval.py \
@@ -233,21 +233,21 @@ python stage_2/scripts/5-eval.py \
   --diagnostics-json data/stage2_val_diagnostics.json
 python stage_2/scripts/8-calibrate_report.py \
   --pred-dump data/stage2_val_dump.npz \
-  --thresholds-json data/m5_disease_thresholds.json \
-  --concept-gate-json data/m5_concept_gate.json \
+  --thresholds-json data/m5_disease_thresholds.stage4_final.json \
+  --concept-gate-json data/stage2_concept_gate.audit.json \
   --disease-audit-csv data/m5_disease_threshold_audit.csv \
   --concept-audit-csv data/m5_concept_gate_audit.csv \
   --bootstrap 0
 python stage_2/scripts/6-infer.py \
   --ckpt data/runs/stage_2/stage2_full_detector/best.pt \
   --split val --box-source detector --out data/stage2_val_predictions.jsonl
-python stage_4/calibrate.py \
-  --stage2-pred data/stage2_val_predictions.jsonl --stage2-labels-dir data/stage2_labels \
-  --split val --out data/m5_temperature.json
 ```
 
-Generate validation Stage-3 predictions and fit its per-disease temperature
-and confidence gates:
+Stage 4 uses the validation-fitted disease-region thresholds above. The
+optional legacy `stage_4/calibrate.py` utility fits image-level temperature
+scaling and is not consumed by the current regional-only report readout.
+Generate validation Stage-3 predictions and fit its per-disease temporal
+temperature and confidence gates:
 
 ```bash
 python stage_3/scripts/4-infer.py \
@@ -265,16 +265,14 @@ Run test inference and assemble rule-based reports:
 python stage_2/scripts/6-infer.py \
   --ckpt data/runs/stage_2/stage2_full_detector/best.pt \
   --split test --box-source detector \
-  --concept-gate data/m5_concept_gate.json --all-region-diseases \
+  --all-region-diseases \
   --out data/stage2_test_predictions.jsonl
 python stage_3/scripts/4-infer.py \
   --ckpt data/runs/stage_3/stage3_full/best.pt \
   --split test --out data/stage3_test_predictions.jsonl
 python stage_4/run.py \
   --stage2-pred data/stage2_test_predictions.jsonl --stage3-pred data/stage3_test_predictions.jsonl \
-  --temperature data/m5_temperature.json \
-  --thresholds data/m5_disease_thresholds.json \
-  --concept-gate data/m5_concept_gate.json \
+  --thresholds data/m5_disease_thresholds.stage4_final.json \
   --temporal-temperature data/m5_temporal_temperature.json \
   --ground-truth-metadata data/mimic_metadata_final.jsonl \
   --out data/m5_test_reports.jsonl
